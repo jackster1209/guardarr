@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Review jobs · Guardarr{% endblock %}
+{% block content %}
+<h1>Review jobs</h1>
+<ul class="releases">{% for job in jobs %}<li>{{ job.name }}{% if job.issue %} · {{ job.issue }}{% endif %}</li>{% endfor %}</ul>
+<p>Episode-title evidence comes from release labels. Confirm the intended contents before selecting mappings.</p>
+{% if not refreshed %}<p class="notice">Complete Sonarr inventory is unavailable.</p>{% endif %}
+<section class="panel">
+<h2>Target series</h2>
+<form action="/review" method="get" class="row">
+  {% for job in jobs %}<input type="hidden" name="jobs" value="{{ job.id }}">{% endfor %}
+  <label>Filter by title, year or TVDB ID
+  <input type="search" name="q" hx-get="/series-options" hx-target="#series-options"
+         hx-trigger="input changed delay:250ms" hx-swap="outerHTML" hx-include="#current-series"></label>
+  {% if scope %}<input type="hidden" id="current-series" name="current" value="{{ scope }}">{% else %}
+  <span id="current-series" hidden></span>{% endif %}
+  {% include "series_options.html" %}<button class="secondary">Set target series</button>
+</form>
+</section>
+{% if episodes %}
+<details class="panel">
+  <summary>Episode IDs for manual selection</summary>
+  <ul class="episode-list">{% for episode in episodes %}
+  <li><code>{{ episode.id }}</code> · S{{ "%02d"|format(episode.season) }}E{{ "%02d"|format(episode.number) }}
+    {{ episode.title }}{% if episode.has_file or episode.file_id %} · occupied{% endif %}</li>
+  {% endfor %}</ul>
+</details>
+{% endif %}
+<form action="/plans" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="series" value="{{ scope or '' }}">
+  {% for job in jobs %}<input type="hidden" name="jobs" value="{{ job.id }}">{% endfor %}
+  {% for row in entries %}
+  {% set file = row.source %}{% set match = row.match %}{% set i = row.index + 1 %}
+  <section class="panel file">
+  <h2>{{ file.relative }}</h2>
+  {% if row.job.dismissed %}<p class="notice">Job dismissed.</p>{% endif %}
+  {% if file.ignored %}<p class="muted">Sample or extra excluded.</p>
+  {% elif file.issue %}<p class="notice">{{ file.issue }}</p>
+  {% endif %}
+  {% if match %}
+    <div class="facts">
+      <div><strong>Title evidence</strong><span>{{ match.parsed.title or 'Missing' }} · {{ match.parsed.source }}</span></div>
+      {% if match.parsed.numbered or match.parsed.absolute %}
+      <div><strong>Release numbering</strong><span>
+        {% if match.parsed.season is not none %}Season {{ match.parsed.season }} · {{ match.parsed.numbered|join(', ') }}
+        {% else %}Absolute {{ match.parsed.absolute|join(', ') }}{% endif %}</span></div>{% endif %}
+    </div>
+    {% if match.scope_conflict %}<p class="notice">Global title evidence conflicts with the selected series. Change the target or explicitly confirm your chosen mapping.</p>{% endif %}
+    {% if match.uncertain %}<p class="notice">Review required. {% if match.incomplete_metadata %}Some inventory titles are missing.{% endif %}</p>{% endif %}
+    {% if match.candidates %}
+    <details open><summary>Ranked candidates across the inventory</summary>
+    <ol class="candidates">{% for candidate in match.candidates %}
+      <li><strong>{{ series_lookup[candidate.series_id].title }} ({{ series_lookup[candidate.series_id].year or '?' }})</strong>
+        {% for id in candidate.episode_ids %}{% set item = episode_lookup[id] %}
+        <span>S{{ "%02d"|format(item.season) }}E{{ "%02d"|format(item.number) }} {{ item.title }}</span>
+        {% endfor %}
+        <small>{{ candidate.label }}{% if candidate.components %} · similarity {{ candidate.score }} · components {{ candidate.components|join(', ') }}{% endif %} · {{ candidate.reasons|join(' · ') }}</small>
+        {% if candidate.conflicts %}<small class="notice">{{ candidate.conflicts|join(' · ') }}</small>{% endif %}
+      </li>
+    {% endfor %}</ol></details>
+    {% else %}<p class="muted">No candidate found. Select the episode IDs manually.</p>{% endif %}
+    {% if scope and not row.job.dismissed and not file.issue %}
+    <div class="editing">
+      <label class="checkbox"><input type="checkbox" name="selected" value="{{ i }}"> Include source</label>
+      <input type="hidden" name="key_{{ i }}" value="{{ row.key }}">
+      <label>Candidate within target series
+        <select name="candidate_{{ i }}">
+          <option value="">Choose mapping</option>
+          {% for candidate in match.candidates if candidate.series_id == scope %}
+          <option value="{{ candidate.episode_ids|join(' ') }}"{% if match.best == candidate and not match.scope_conflict %} selected{% endif %}>
+            {% for id in candidate.episode_ids %}{{ episode_lookup[id].title }}{% if not loop.last %} / {% endif %}{% endfor %}
+          </option>{% endfor %}
+        </select>
+      </label>
+      <label>Manual episode IDs
+        <input type="text" name="episodes_{{ i }}" placeholder="Comma-separated IDs">
+      </label>
+      <label class="checkbox"><input type="checkbox" name="resolve_{{ i }}" value="yes">
+        Confirm unresolved evidence or intentional override</label>
+    </div>
+    {% endif %}
+  {% endif %}
+  </section>
+  {% else %}<p class="panel">No files are currently available for review.</p>{% endfor %}
+  {% if scope and entries %}<button>Preview dry-run plan</button>{% endif %}
+</form>
+{% if prior %}
+<section class="panel"><h2>Saved plan revisions</h2><ul>
+{% for plan in prior %}<li><a href="/plans/{{ plan.id }}">Plan {{ plan.id }}</a> · {{ plan.created }}
+{% if plan.stale %} · stale{% elif plan.approved %} · mappings approved{% endif %}</li>{% endfor %}
+</ul></section>
+{% endif %}
+{% endblock %}

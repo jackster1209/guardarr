@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Remembered rules</h1>
+{% for rule, created, provenance in rows %}
+<section class="panel">
+<h2>{{ series[rule.series_id].title if rule.series_id in series else 'Series ' ~ rule.series_id }} · Season {{ rule.season }}</h2>
+<p class="muted">{{ rule.fingerprint }} · TVDB {{ rule.tvdb_id }} · Revision {{ rule.revision }} · {{ created }}
+· <a href="/plans/{{ provenance.plan }}">Approved plan {{ provenance.plan }}</a></p>
+<form action="/rules/{{ rule.id }}" method="post" class="row">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision" value="{{ rule.revision }}">
+<label>Offset <input name="offset" type="number" value="{{ rule.offset }}" required></label>
+<label>Episodes per source <input name="span" type="number" min="1" max="8" value="{{ rule.span }}" required></label>
+<label>Explicit map (JSON) <input name="explicit" value="{{ rule.explicit|tojson|forceescape }}"></label>
+<label class="checkbox"><input name="enabled" type="checkbox" value="yes"{% if rule.enabled %} checked{% endif %}> Enabled</label>
+<button>Save revision</button><button class="secondary" name="delete" value="yes" formnovalidate>Delete rule</button>
+</form></section>
+{% else %}<p>Save a rule from an approved plan to reuse a release convention.</p>{% endfor %}
+{% endblock %}

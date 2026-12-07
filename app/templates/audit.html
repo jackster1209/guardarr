@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit history</h1>
+<p class="muted">Guardarr keeps InfiniDysk jobs, history and media pointers intact.</p>
+<div class="panel scroll"><table><thead><tr><th scope="col">Time (UTC)</th><th scope="col">Actor</th>
+<th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.at }}</td><td>{{ row.actor }}</td>
+<td>{{ row.action }}</td><td><code>{{ row.detail }}</code></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

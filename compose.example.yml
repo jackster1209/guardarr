@@ -1,0 +1,41 @@
+services:
+  guardarr:
+    build: .
+    image: guardarr:local
+    user: "${GUARDARR_UID:-1000}:${GUARDARR_GID:-1000}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GUARDARR_DB: /config/guardarr.db
+    ports:
+      - "127.0.0.1:${GUARDARR_PORT:-8787}:8787"
+    volumes:
+      - type: bind
+        source: ./config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${GUARDARR_HOST_MOUNT:-/mnt}
+        target: /mnt
+        read_only: true
+        bind:
+          propagation: rslave
+          create_host_path: false
+      - type: bind
+        source: ${GUARDARR_HOST_LIBRARY:-/data/media/tv}
+        target: /data/media/tv
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [media]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+networks:
+  media:
+    external: true
+    name: ${GUARDARR_NETWORK:-media}

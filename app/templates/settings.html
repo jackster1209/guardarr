@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Connection status</h1>
+<div class="panel"><dl>
+{% for service, status in health.items() %}<dt>{{ service }}</dt><dd>{{ status }}</dd>{% endfor %}
+<dt>Sonarr prefix setting</dt><dd><code>{{ settings.sonarr_prefix }}</code></dd>
+<dt>Discovery interval</dt><dd>{{ settings.poll_seconds }} seconds before backoff</dd>
+<dt>Category</dt><dd><code>{{ settings.category }}</code></dd>
+<dt>Live imports</dt><dd>Disabled</dd>
+</dl><p class="muted">Connections are configured through the environment.</p></div>
+{% endblock %}

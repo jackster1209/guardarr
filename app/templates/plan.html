@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Dry-run plan {{ plan.id }} · Guardarr{% endblock %}
+{% block content %}
+<a href="/review?{{ query }}">Back to review</a>
+<h1>Dry-run plan {{ plan.id }}</h1>
+<p class="muted">Revision hash <code>{{ plan.hash }}</code></p>
+{% if plan.stale %}<p class="notice">{{ plan.stale }}. Create a new plan from review.</p>
+{% elif plan.approved %}<p class="notice">Mappings approved locally at {{ plan.approved }}.</p>{% endif %}
+{% if payload.blockers %}<section class="panel"><h2>Mapping blockers</h2><ul class="notice">
+{% for issue in payload.blockers %}<li>{{ issue }}</li>{% endfor %}</ul></section>{% endif %}
+<section class="panel"><h2>Selected mappings</h2><div class="scroll"><table>
+<thead><tr><th scope="col">Sonarr source path</th><th scope="col">Series ID</th><th scope="col">Episode IDs and titles</th>
+<th scope="col">Evidence</th></tr></thead><tbody>
+{% for op in payload.operations %}
+<tr><td>{{ op.source.sonarr_path }}</td><td>{{ op.series_id }}</td><td>
+{% for target in op.targets %}<div><code>{{ target.id }}</code> · S{{ target.season }}E{{ target.number }} {{ target.title }}</div>{% endfor %}
+</td><td>{{ op.basis }}{% if op.resolved %}<small>Owner resolved evidence</small>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if not payload.operations %}<p>No mappings selected.</p>{% endif %}
+</section>
+<section class="panel">
+<h2>Live import gates</h2><ul>{% for gate in payload.integration_gates %}<li>{{ gate }}</li>{% endfor %}</ul>
+<p>Imports are disabled. Approval records episode mappings in Guardarr.</p>
+</section>
+{% if not plan.approved and not plan.stale and not payload.blockers and payload.operations %}
+<form class="row" action="/plans/{{ plan.id }}/approve" method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="hash" value="{{ plan.hash }}">
+<label class="checkbox"><input type="checkbox" name="confirm" value="yes" required>
+  Confirm all {{ payload.operations|length }} mappings listed above</label>
+<button>Approve selected mappings</button></form>
+{% endif %}
+{% if plan.approved and not plan.stale %}
+<section class="panel"><h2>Remember this release convention</h2>
+<p>Preview an offset, a segment span or an explicit map against the approved mappings.</p>
+<form action="/plans/{{ plan.id }}/rule" method="post" class="row">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Offset <input name="offset" type="number" value="0" required></label>
+<label>Episodes per source <input name="span" type="number" min="1" max="8" value="1" required></label>
+<label>Explicit map (JSON) <input name="explicit" placeholder='{"7":[13,14]}'></label>
+<button class="secondary">Preview remembered rule</button></form></section>
+{% endif %}
+<p><a href="/plans/{{ plan.id }}/diagnostic">Export plan diagnostics</a></p>
+{% endblock %}

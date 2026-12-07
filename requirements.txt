@@ -1,0 +1,7 @@
+fastapi>=0.115,<1
+httpx>=0.28,<1
+Jinja2>=3.1.6,<4
+rapidfuzz>=3.12,<4
+uvicorn>=0.34,<1
+python-multipart>=0.0.22,<1
+python-dotenv>=1.1,<2

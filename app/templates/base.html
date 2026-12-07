@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'>
+  <title>{% block title %}Guardarr{% endblock %}</title>
+  <link rel="stylesheet" href="/static/guardarr.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+  <header><nav aria-label="Main navigation">
+    <a class="brand" href="/">Guardarr</a><a href="/">Jobs</a><a href="/rules">Rules</a>
+    <a href="/audit">Audit</a><a href="/settings">Settings</a>
+    <span class="mode">{{ "Offline fixtures" if fixture else "Read-only services" }}</span>
+  </nav></header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
